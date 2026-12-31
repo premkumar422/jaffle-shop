@@ -31,7 +31,16 @@ order_items_summary as (
                 when is_drink_item then 1
                 else 0
             end
-        ) as count_drink_items
+        ) as count_drink_items,
+        sum(supply_cost_perishable) as order_cost_perishable,
+        sum(supply_cost_nonperishable) as order_cost_nonperishable,
+        count(
+            case
+                when supply_cost_perishable is null
+                    or supply_cost_nonperishable is null
+                    then 1
+            end
+        ) as count_unclassified_order_items
 
     from order_items
 
@@ -50,7 +59,19 @@ compute_booleans as (
         order_items_summary.count_drink_items,
         order_items_summary.count_order_items,
         order_items_summary.count_food_items > 0 as is_food_order,
-        order_items_summary.count_drink_items > 0 as is_drink_order
+        order_items_summary.count_drink_items > 0 as is_drink_order,
+        case
+            when order_items_summary.order_id is null
+                or order_items_summary.count_unclassified_order_items > 0
+                then null
+            else order_items_summary.order_cost_perishable
+        end as order_cost_perishable,
+        case
+            when order_items_summary.order_id is null
+                or order_items_summary.count_unclassified_order_items > 0
+                then null
+            else order_items_summary.order_cost_nonperishable
+        end as order_cost_nonperishable
 
     from orders
 
