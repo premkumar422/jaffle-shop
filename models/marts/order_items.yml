@@ -150,3 +150,46 @@ unit_tests:
         - {order_id: 1, product_id: 1, supply_cost: 4.50}
         - {order_id: 2, product_id: 2, supply_cost: 8.50}
         - {order_id: 2, product_id: 2, supply_cost: 8.50}
+  - name: test_supply_cost_classification
+    description: "Test perishable and nonperishable supply costs and missing or unclassified supply data."
+    model: order_items
+    given:
+      - input: ref('stg_supplies')
+        rows:
+          - {product_id: 1, supply_cost: 0.30, is_perishable_supply: true}
+          - {product_id: 1, supply_cost: 0.20, is_perishable_supply: true}
+          - {product_id: 1, supply_cost: 0.15, is_perishable_supply: false}
+          - {product_id: 2, supply_cost: 0.40, is_perishable_supply: false}
+          - {product_id: 3, supply_cost: 0.10, is_perishable_supply: true}
+          - {product_id: 3, supply_cost: null, is_perishable_supply: false}
+          - {product_id: 4, supply_cost: 0.25, is_perishable_supply: null}
+      - input: ref('stg_products')
+        rows:
+          - {product_id: 1}
+          - {product_id: 2}
+          - {product_id: 3}
+          - {product_id: 4}
+          - {product_id: 5}
+      - input: ref('stg_order_items')
+        rows:
+          - {order_id: 1, order_item_id: 1, product_id: 1}
+          - {order_id: 1, order_item_id: 2, product_id: 1}
+          - {order_id: 2, order_item_id: 3, product_id: 2}
+          - {order_id: 3, order_item_id: 4, product_id: 3}
+          - {order_id: 4, order_item_id: 5, product_id: 4}
+          - {order_id: 5, order_item_id: 6, product_id: 5}
+      - input: ref('stg_orders')
+        rows:
+          - {order_id: 1}
+          - {order_id: 2}
+          - {order_id: 3}
+          - {order_id: 4}
+          - {order_id: 5}
+    expect:
+      rows:
+        - {order_id: 1, order_item_id: 1, product_id: 1, supply_cost: 0.65, supply_cost_perishable: 0.50, supply_cost_nonperishable: 0.15}
+        - {order_id: 1, order_item_id: 2, product_id: 1, supply_cost: 0.65, supply_cost_perishable: 0.50, supply_cost_nonperishable: 0.15}
+        - {order_id: 2, order_item_id: 3, product_id: 2, supply_cost: 0.40, supply_cost_perishable: 0.00, supply_cost_nonperishable: 0.40}
+        - {order_id: 3, order_item_id: 4, product_id: 3, supply_cost: 0.10, supply_cost_perishable: null, supply_cost_nonperishable: null}
+        - {order_id: 4, order_item_id: 5, product_id: 4, supply_cost: 0.25, supply_cost_perishable: null, supply_cost_nonperishable: null}
+        - {order_id: 5, order_item_id: 6, product_id: 5, supply_cost: null, supply_cost_perishable: null, supply_cost_nonperishable: null}
